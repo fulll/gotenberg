@@ -59,7 +59,7 @@ RUN go build -o gotenberg -ldflags "-s -w -X 'github.com/gotenberg/gotenberg/v8/
 # Custom JRE stage
 # Credits: https://github.com/jodconverter/docker-image-jodconverter-runtime
 # ----------------------------------------------
-FROM debian:13-slim AS custom-jre-stage
+FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS custom-jre-stage
 
 # APT_SNAPSHOT busts every layer below it when CI rotates the value, weekly.
 # Without it a persistent build cache turns the unpinned "apt-get upgrade" into
@@ -97,7 +97,7 @@ RUN for alias in "emsigneccrootcag3 [jdk]" "comodoaaaca [jdk]"; do \
 # ----------------------------------------------
 # Downloader stage
 # ----------------------------------------------
-FROM debian:13-slim AS downloader-stage
+FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS downloader-stage
 
 # See https://gitlab.com/pdftk-java/pdftk/-/releases - Binary package.
 ARG PDFTK_VERSION=v3.3.3
@@ -116,7 +116,7 @@ RUN curl -o pdftk-all.jar "https://gitlab.com/api/v4/projects/5024297/packages/g
 # ----------------------------------------------
 # Base image stage
 # ----------------------------------------------
-FROM debian:13-slim AS base-image-stage
+FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS base-image-stage
 
 ARG TIMEZONE=UTC
 ENV TZ=$TIMEZONE
