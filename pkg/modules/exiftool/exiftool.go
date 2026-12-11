@@ -451,6 +451,14 @@ func (engine *ExifTool) WriteMetadata(ctx context.Context, logger *slog.Logger, 
 		return nil
 	}
 
+	validPath := regexp.MustCompile(`^[a-zA-Z0-9_\-\./\\]+$`)
+	if !validPath.MatchString(inputPath) {
+		err := fmt.Errorf("invalid input")
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return err
+	}
+
 	args := append(slices.Clone(noConfigArgs), "-overwrite_original")
 	args = append(args, extraArgs...)
 	args = append(args, inputPath)
