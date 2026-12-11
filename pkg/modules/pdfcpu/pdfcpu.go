@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -406,6 +407,13 @@ func (engine *PdfCpu) ReadBookmarks(ctx context.Context, logger *slog.Logger, in
 }
 
 func (engine *PdfCpu) ImportChromiumBookmarks(ctx context.Context, logger *slog.Logger, inputPath, bookmarkPath string) error {
+	validPath := regexp.MustCompile(`^[a-zA-Z0-9_\-\./\\]+$`)
+	if !validPath.MatchString(inputPath) {
+		return fmt.Errorf("invalid input")
+	}
+	if !validPath.MatchString(bookmarkPath) {
+		return fmt.Errorf("invalid input")
+	}
 	// Unlike the native writer, the fork's import did not replace an existing outline.
 	cmd, err := gotenberg.CommandContext(ctx, logger, engine.binPath, "bookmarks", "import", "--force", inputPath, bookmarkPath, inputPath)
 	if err != nil {
