@@ -325,6 +325,16 @@ func parseExtractedImageName(name string) (pdfcpuImageRef, bool) {
 // imagePath, writing the result to outFile. The replacement must share the
 // original image dimensions, which reencodeToJpeg preserves.
 func (engine *PdfCpu) updateImage(ctx context.Context, logger *slog.Logger, inFile, imagePath, outFile string, objNr int) error {
+	validPath := regexp.MustCompile(`^[a-zA-Z0-9_\-\./\\]+$`)
+	if !validPath.MatchString(inFile) {
+		return fmt.Errorf("invalid input")
+	}
+	if !validPath.MatchString(imagePath) {
+		return fmt.Errorf("invalid input")
+	}
+	if !validPath.MatchString(outFile) {
+		return fmt.Errorf("invalid input")
+	}
 	args := []string{"images", "update", inFile, imagePath, outFile, strconv.Itoa(objNr)}
 	cmd, err := gotenberg.CommandContext(ctx, logger, engine.binPath, args...)
 	if err != nil {
