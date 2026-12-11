@@ -658,6 +658,10 @@ func patchCatalogAF(catalogRef string, catalogValue map[string]any, filespecRefs
 // are appended to the QPDF command (e.g., --json-stream-data=inline when the
 // update replaces stream data).
 func (engine *QPdf) writeAndApplyUpdate(ctx context.Context, logger *slog.Logger, inputPath string, updateObjects map[string]any, extraArgs ...string) error {
+	validPath := regexp.MustCompile(`^[a-zA-Z0-9_\-\./\\]+$`)
+	if !validPath.MatchString(inputPath) {
+		return fmt.Errorf("invalid input")
+	}
 	updateJSON := map[string]any{
 		"qpdf": []any{
 			map[string]any{
