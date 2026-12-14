@@ -22,8 +22,45 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Login to Amazon ECR
-        uses: fulll/actions/.github/actions/ecr-login@master
+      - name: Login to Amazon ECR with OIDC
+        env:
+          AWS_ECR_REGISTRY: ${{ secrets.AWS_ECR_REGISTRY }}
+          AWS_OIDC_ROLE_ARN: ${{ secrets.AWS_OIDC_ROLE_ARN }}
+          AWS_ECR_ROLE_ARN: ${{ secrets.AWS_ECR_ROLE_ARN }}
+          AWS_ECR_REGION: ${{ secrets.AWS_ECR_REGION }}
+          AWS_ECR_PUBLIC_REGION: ${{ secrets.AWS_ECR_PUBLIC_REGION }}
+        run: |
+          set -euo pipefail
+
+          oidc_token="$(curl --fail --silent --show-error \
+            --header "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" |
+            jq --exit-status --raw-output '.value | select(type == "string" and length > 0)')"
+
+          role_session_name="gha-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          credentials="$(aws sts assume-role-with-web-identity \
+            --role-arn "$AWS_OIDC_ROLE_ARN" \
+            --role-session-name "$role_session_name" \
+            --web-identity-token "$oidc_token" \
+            --duration-seconds 900 \
+            --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
+            --output text)"
+          read -r AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN <<< "$credentials"
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+
+          credentials="$(aws sts assume-role \
+            --role-arn "$AWS_ECR_ROLE_ARN" \
+            --role-session-name "$role_session_name" \
+            --duration-seconds 900 \
+            --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
+            --output text)"
+          read -r AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN <<< "$credentials"
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+
+          aws ecr get-login-password --region "$AWS_ECR_REGION" |
+            docker login --username AWS --password-stdin "$AWS_ECR_REGISTRY"
+          aws ecr-public get-login-password --region "$AWS_ECR_PUBLIC_REGION" |
+            docker login --username AWS --password-stdin public.ecr.aws
 
       - name: Build and publish the Cloud Run image
         env:
