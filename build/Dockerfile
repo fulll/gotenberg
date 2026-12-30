@@ -149,6 +149,9 @@ RUN echo "apt snapshot: $APT_SNAPSHOT" \
 # Note: tini is a helper for reaping zombie processes.
 RUN apt-get update -qq \
     && apt-get upgrade -yqq \
+    && apt-get install -yqq --only-upgrade libc6 libc-bin \
+    && (dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libc6)" ge 2.41-12+deb13u6 \
+        || { echo "libc6 is missing the Debian fix for CVE-2026-136270" >&2; exit 1; }) \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
         ca-certificates \
         tini \
